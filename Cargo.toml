@@ -1,0 +1,19 @@
+[package]
+name = "tadpole-spider"
+version = "0.1.0"
+edition = "2021"
+description = "Desktop website crawler for SEO audits"
+readme = "README.md"
+
+[dependencies]
+eframe = "0.29"
+egui_extras = "0.29"
+winit = "0.30"
+image = { version = "0.25", default-features = false, features = ["png"] }
+ureq = "2"
+scraper = "0.20"
+url = "2"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rfd = "0.15"

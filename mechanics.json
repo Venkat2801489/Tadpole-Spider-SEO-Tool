@@ -1,0 +1,183 @@
+{
+ "version": 1,
+ "values": [
+  {
+   "name": "title min characters",
+   "group": "limits",
+   "value": 30,
+   "source": "SpiderFilterWatermarkConfig.<init> +27"
+  },
+  {
+   "name": "title max characters",
+   "group": "limits",
+   "value": 60,
+   "source": "SpiderFilterWatermarkConfig.<init> +33"
+  },
+  {
+   "name": "title min pixels",
+   "group": "limits",
+   "value": 200,
+   "source": "SpiderFilterWatermarkConfig.<init> +9"
+  },
+  {
+   "name": "title max pixels",
+   "group": "limits",
+   "value": 561,
+   "source": "seo.spider.serps.f static init +11"
+  },
+  {
+   "name": "meta description min characters",
+   "group": "limits",
+   "value": 70,
+   "source": "SpiderFilterWatermarkConfig.<init> +57"
+  },
+  {
+   "name": "meta description max characters",
+   "group": "limits",
+   "value": 155,
+   "source": "SpiderFilterWatermarkConfig.<init> +63"
+  },
+  {
+   "name": "meta description min pixels",
+   "group": "limits",
+   "value": 400,
+   "source": "SpiderFilterWatermarkConfig.<init> +39"
+  },
+  {
+   "name": "meta description max pixels",
+   "group": "limits",
+   "value": 985,
+   "source": "seo.spider.serps.f static init +23"
+  },
+  {
+   "name": "max URL length",
+   "group": "limits",
+   "value": 115,
+   "source": "SpiderFilterWatermarkConfig.<init> +88"
+  },
+  {
+   "name": "max H1 length",
+   "group": "limits",
+   "value": 70,
+   "source": "SpiderFilterWatermarkConfig.<init> +94"
+  },
+  {
+   "name": "max H2 length",
+   "group": "limits",
+   "value": 70,
+   "source": "SpiderFilterWatermarkConfig.<init> +100"
+  },
+  {
+   "name": "max image size",
+   "group": "limits",
+   "value": 100,
+   "unit": "KB",
+   "source": "SpiderFilterWatermarkConfig.<init> +106"
+  },
+  {
+   "name": "max image alt length",
+   "group": "limits",
+   "value": 100,
+   "source": "SpiderFilterWatermarkConfig.<init> +112"
+  },
+  {
+   "name": "max threads",
+   "group": "crawl",
+   "value": 5,
+   "source": "SpiderConfig.<init> +92"
+  },
+  {
+   "name": "response timeout",
+   "group": "crawl",
+   "value": 20,
+   "unit": "s",
+   "source": "SpiderConfig.<init> +102"
+  },
+  {
+   "name": "max redirects",
+   "group": "crawl",
+   "value": 10,
+   "source": "SpiderConfig.<init> +133"
+  },
+  {
+   "name": "max links per URL",
+   "group": "crawl",
+   "value": 10000,
+   "source": "SpiderConfig.<init> +367"
+  },
+  {
+   "name": "max page size",
+   "group": "crawl",
+   "value": 50000000,
+   "unit": "bytes",
+   "source": "SpiderConfig.<init> +374"
+  },
+  {
+   "name": "crawl external links",
+   "group": "crawl",
+   "value": true,
+   "source": "SpiderConfig.<init> +51"
+  },
+  {
+   "name": "pixels per character",
+   "group": "limits",
+   "value": 9.35,
+   "estimated": true
+  },
+  {
+   "name": "spider mode",
+   "group": "modes",
+   "value": "Spider",
+   "source": "translations menu.mode"
+  },
+  {
+   "name": "product version",
+   "group": "app",
+   "value": "18.2",
+   "source": "project.properties"
+  },
+  {
+   "name": "health weight: issue high",
+   "group": "health score",
+   "value": 12,
+   "estimated": true
+  },
+  {
+   "name": "health weight: warning high",
+   "group": "health score",
+   "value": 6,
+   "estimated": true
+  },
+  {
+   "name": "health weight: opportunity high",
+   "group": "health score",
+   "value": 3,
+   "estimated": true
+  },
+  {
+   "name": "keyword stuffing share",
+   "group": "content checks",
+   "value": 0.05,
+   "estimated": true
+  },
+  {
+   "name": "hard to read: Flesch below",
+   "group": "content checks",
+   "value": 40,
+   "estimated": true
+  },
+  {
+   "name": "near duplicate similarity",
+   "group": "content checks",
+   "value": 90,
+   "unit": "%",
+   "estimated": true
+  },
+  {
+   "name": "crawl total limit",
+   "group": "crawl",
+   "value": 5000000,
+   "source": "SpiderConfig.<init> +86 (mSearchTotalLimit)"
+  }
+ ]
+}

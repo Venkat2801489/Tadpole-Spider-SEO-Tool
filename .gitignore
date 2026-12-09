@@ -1,0 +1,4 @@
+/target
+/shots
+*.tadpole
+.DS_Store
