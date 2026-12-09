@@ -6,12 +6,12 @@ use egui_extras::{Column, TableBuilder};
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
-pub const GREEN: Color32 = Color32::from_rgb(76, 154, 42);
-pub const GREEN_DARK: Color32 = Color32::from_rgb(40, 100, 24);
-pub const RED: Color32 = Color32::from_rgb(200, 50, 50);
-pub const ORANGE: Color32 = Color32::from_rgb(214, 120, 20);
-pub const BLUE: Color32 = Color32::from_rgb(40, 110, 190);
-pub const GREY: Color32 = Color32::from_rgb(110, 120, 115);
+// Slate + emerald palette (UI/UX Pro Max "developer tool" system).
+pub const GREEN: Color32 = Color32::from_rgb(22, 163, 74);
+pub const RED: Color32 = Color32::from_rgb(239, 68, 68);
+pub const ORANGE: Color32 = Color32::from_rgb(245, 158, 11);
+pub const BLUE: Color32 = Color32::from_rgb(59, 130, 246);
+pub const GREY: Color32 = Color32::from_rgb(100, 116, 139);
 const DETAIL_TABS: [&str; 6] = ["URL Details", "Inlinks", "Outlinks", "Image Details", "SERP Snippet", "HTTP Headers"];
 
 #[derive(Clone, Copy, PartialEq)]
@@ -83,7 +83,7 @@ impl App {
             pages: vec![], sitemap: vec![], inl: HashMap::new(), host: String::new(), ctx: Ctx::default(), counts: HashMap::new(),
             issue_rows: vec![], dirty: false, last_calc: Instant::now(), tab: 0, filter: 0, search: String::new(), focus_search: false,
             logo: cc.egui_ctx.load_texture("logo", egui::ColorImage::from_rgba_unmultiplied([128, 128], &crate::icon::rgba(128)), egui::TextureOptions::LINEAR),
-            selected: None, sel_inlinks: vec![], detail_tab: 0, right_tab: 0, health: 100.0, efficiency: 0.0, out_dir: None, selftest: false, tips: false, tip_cat: 0, tip_sel: 0, tip_search: String::new(), show_right: true, show_detail: true, dark: false,
+            selected: None, sel_inlinks: vec![], detail_tab: 0, right_tab: 0, health: 100.0, efficiency: 0.0, out_dir: None, selftest: false, tips: false, tip_cat: 0, tip_sel: 0, tip_search: String::new(), show_right: true, show_detail: true, dark: true,
             sel_issue: None, issue_prio: 0, issue_kind: 0, hidden_cols: HashSet::new(), sort: None, settings_open: false, settings_page: 0,
             vis: None, compare: None, sitemap_dlg: None, about: false, recent: crate::storage::load_recent(), save_path: None,
             test_url: String::new(), msg: "Enter a URL to spider and press Start".into(), msg_path: None,
@@ -125,28 +125,75 @@ impl App {
     }
 
     pub fn apply_theme(&self, ctx: &egui::Context) {
-        let mut v = if self.dark { egui::Visuals::dark() } else { egui::Visuals::light() };
-        if !self.dark {
-            v.panel_fill = Color32::from_rgb(246, 248, 246);
-            v.extreme_bg_color = Color32::WHITE;
-            v.faint_bg_color = Color32::from_rgb(240, 245, 240);
-            v.selection.bg_fill = Color32::from_rgb(200, 230, 190);
-            v.selection.stroke = Stroke::new(1.0_f32, GREEN_DARK);
-            v.widgets.hovered.bg_fill = Color32::from_rgb(222, 236, 218);
-        } else {
-            v.selection.bg_fill = Color32::from_rgb(50, 90, 40);
+        let d = self.dark;
+        let rgb = |dk: [u8; 3], lt: [u8; 3]| { let c = if d { dk } else { lt }; Color32::from_rgb(c[0], c[1], c[2]) };
+        let (surface, raised, border, text) = (self.card(), rgb([27, 35, 54], [241, 245, 249]), rgb([39, 52, 73], [226, 232, 240]), rgb([226, 232, 240], [15, 23, 42]));
+        let hover = rgb([39, 52, 73], [226, 232, 240]);
+        // pin the theme so the OS light/dark setting cannot swap in egui's stock visuals
+        ctx.set_theme(if d { egui::Theme::Dark } else { egui::Theme::Light });
+        let mut v = if d { egui::Visuals::dark() } else { egui::Visuals::light() };
+        v.panel_fill = surface;
+        v.window_fill = surface;
+        v.extreme_bg_color = rgb([11, 17, 32], [255, 255, 255]);
+        v.faint_bg_color = rgb([20, 28, 46], [248, 250, 252]);
+        v.code_bg_color = raised;
+        v.hyperlink_color = rgb([74, 222, 128], [22, 163, 74]);
+        v.selection.bg_fill = soft(GREEN, if d { 60 } else { 40 });
+        v.selection.stroke = Stroke::new(1.0_f32, rgb([74, 222, 128], [21, 128, 61]));
+        v.window_rounding = 12.0.into();
+        v.menu_rounding = 10.0.into();
+        v.window_stroke = Stroke::new(1.0_f32, border);
+        let sh = |blur: f32| egui::epaint::Shadow { offset: egui::vec2(0.0, 8.0), blur, spread: 0.0, color: Color32::from_black_alpha(if d { 110 } else { 35 }) };
+        v.window_shadow = sh(28.0);
+        v.popup_shadow = sh(16.0);
+        let w = &mut v.widgets;
+        w.noninteractive.bg_fill = surface;
+        w.noninteractive.weak_bg_fill = surface;
+        w.noninteractive.bg_stroke = Stroke::new(1.0_f32, border);
+        w.noninteractive.fg_stroke = Stroke::new(1.0_f32, text);
+        w.inactive.bg_fill = raised;
+        w.inactive.weak_bg_fill = raised;
+        w.inactive.bg_stroke = Stroke::new(1.0_f32, border);
+        w.inactive.fg_stroke = Stroke::new(1.0_f32, text);
+        w.hovered.bg_fill = hover;
+        w.hovered.weak_bg_fill = hover;
+        w.hovered.bg_stroke = Stroke::new(1.0_f32, soft(GREEN, 160));
+        w.hovered.fg_stroke = Stroke::new(1.5_f32, text);
+        w.active.bg_fill = soft(GREEN, 70);
+        w.active.weak_bg_fill = soft(GREEN, 70);
+        w.active.bg_stroke = Stroke::new(1.0_f32, GREEN);
+        w.open.weak_bg_fill = hover;
+        for s in [&mut w.noninteractive, &mut w.inactive, &mut w.hovered, &mut w.active, &mut w.open] {
+            s.rounding = 7.0.into();
+            s.expansion = 0.0;
         }
-        v.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, if self.dark { Color32::from_gray(80) } else { Color32::from_gray(200) });
-        v.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, if self.dark { Color32::from_gray(70) } else { Color32::from_gray(215) });
         ctx.set_visuals(v);
         let mut st = (*ctx.style()).clone();
-        st.spacing.item_spacing = egui::vec2(8.0, 5.0);
-        st.spacing.button_padding = egui::vec2(10.0, 4.0);
+        use egui::{FontId, TextStyle};
+        st.text_styles = [
+            (TextStyle::Small, FontId::proportional(11.0)),
+            (TextStyle::Body, FontId::proportional(13.5)),
+            (TextStyle::Button, FontId::proportional(13.5)),
+            (TextStyle::Heading, FontId::proportional(20.0)),
+            (TextStyle::Monospace, FontId::monospace(12.5)),
+        ]
+        .into();
+        st.spacing.item_spacing = egui::vec2(8.0, 6.0);
+        st.spacing.button_padding = egui::vec2(12.0, 5.0);
+        st.spacing.interact_size.y = 26.0;
+        st.spacing.menu_margin = egui::Margin::same(8.0);
+        st.spacing.window_margin = egui::Margin::same(16.0);
+        st.interaction.selectable_labels = false;
         ctx.set_style(st);
     }
 
     pub fn card(&self) -> Color32 {
-        if self.dark { Color32::from_rgb(30, 32, 30) } else { Color32::WHITE }
+        if self.dark { Color32::from_rgb(15, 23, 42) } else { Color32::WHITE }
+    }
+
+    /// App background behind cards (one step darker than surfaces).
+    pub fn canvas(&self) -> Color32 {
+        if self.dark { Color32::from_rgb(11, 17, 32) } else { Color32::from_rgb(241, 245, 249) }
     }
 
     // ---------- data ----------
@@ -328,68 +375,139 @@ impl App {
     }
 
     // ---------- widgets ----------
+    /// Pill-shaped tab: tinted fill when selected, subtle fill on hover.
     pub fn tab_btn(ui: &mut egui::Ui, text: RichText, sel: bool) -> bool {
-        let r = ui.add(egui::Label::new(if sel { text.color(GREEN).strong() } else { text }).sense(Sense::click()));
-        if sel {
-            ui.painter().hline(r.rect.x_range(), r.rect.bottom() + 3.0, Stroke::new(2.5_f32, GREEN));
-        }
-        r.clicked()
+        let fg = if sel { ui.visuals().selection.stroke.color } else { ui.visuals().weak_text_color() };
+        let b = egui::Button::new(if sel { text.color(fg).strong() } else { text.color(fg) })
+            .fill(if sel { ui.visuals().selection.bg_fill } else { Color32::TRANSPARENT })
+            .stroke(Stroke::NONE)
+            .rounding(14.0);
+        ui.add(b).on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
+    }
+
+    /// Segmented control (iOS / Linear style) for a small set of exclusive options.
+    pub fn segmented<T: PartialEq + Copy>(ui: &mut egui::Ui, sel: &mut T, opts: &[(T, &str)]) -> bool {
+        let mut changed = false;
+        let (track, thumb, border) = (ui.visuals().faint_bg_color, ui.visuals().window_fill, ui.visuals().widgets.noninteractive.bg_stroke);
+        egui::Frame::none().fill(track).stroke(border).rounding(9.0).inner_margin(egui::Margin::same(3.0)).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 2.0;
+                for (v, l) in opts {
+                    let on = *sel == *v;
+                    let txt = RichText::new(*l).size(12.5);
+                    let b = egui::Button::new(if on { txt.strong().color(ui.visuals().text_color()) } else { txt.color(ui.visuals().weak_text_color()) })
+                        .fill(if on { thumb } else { Color32::TRANSPARENT })
+                        .stroke(if on { border } else { Stroke::NONE })
+                        .rounding(7.0)
+                        .min_size(egui::vec2(58.0, 24.0));
+                    if ui.add(b).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() && !on { *sel = *v; changed = true; }
+                }
+            });
+        });
+        changed
+    }
+
+    pub fn primary(ui: &mut egui::Ui, label: &str) -> egui::Response {
+        ui.add(egui::Button::new(RichText::new(label).color(Color32::WHITE).strong()).fill(GREEN).stroke(Stroke::NONE).min_size(egui::vec2(0.0, 30.0)))
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+    }
+
+    /// Rounded card container used for panels, KPI tiles and issue details.
+    pub fn card_frame(ui: &egui::Ui) -> egui::Frame {
+        egui::Frame::none().fill(ui.visuals().faint_bg_color).stroke(ui.visuals().widgets.noninteractive.bg_stroke).rounding(10.0).inner_margin(egui::Margin::same(12.0))
+    }
+
+    /// Full-width clickable row with a colored dot, label and right-aligned count pill.
+    pub fn list_row(ui: &mut egui::Ui, sel: bool, dot: Option<Color32>, label: &str, count: Option<usize>, count_color: Color32) -> egui::Response {
+        let h = 28.0;
+        let (rect, r) = ui.allocate_exact_size(egui::vec2(ui.available_width(), h), Sense::click());
+        let r = r.on_hover_cursor(egui::CursorIcon::PointingHand);
+        let vis = ui.visuals();
+        if sel { ui.painter().rect_filled(rect, 7.0, vis.selection.bg_fill); } else if r.hovered() { ui.painter().rect_filled(rect, 7.0, vis.widgets.hovered.bg_fill); }
+        let mut x = rect.left() + 10.0;
+        if let Some(c) = dot { ui.painter().circle_filled(egui::pos2(x + 3.0, rect.center().y), 4.0, c); x += 16.0; }
+        let txt = if sel { vis.selection.stroke.color } else { vis.text_color() };
+        let n = count.map(|c| c.to_string()).unwrap_or_default();
+        let zero = count.unwrap_or(0) == 0;
+        let ng = ui.painter().layout_no_wrap(n, egui::FontId::proportional(11.5), if zero { vis.weak_text_color() } else { count_color });
+        let pill = egui::Rect::from_min_size(egui::pos2(rect.right() - ng.size().x - 22.0, rect.center().y - 10.0), egui::vec2(ng.size().x + 14.0, 20.0));
+        let lg = ui.painter().layout(label.to_string(), egui::FontId::proportional(13.0), txt, (pill.left() - x - 8.0).max(20.0));
+        let cut = lg.rows.len() > 1;
+        let lg = if cut { ui.painter().layout_no_wrap(label.chars().take(40).collect::<String>() + "…", egui::FontId::proportional(13.0), txt) } else { lg };
+        ui.painter().galley(egui::pos2(x, rect.center().y - lg.size().y / 2.0), lg, txt);
+        ui.painter().rect_filled(pill, 10.0, if zero { Color32::TRANSPARENT } else { soft(count_color, 34) });
+        ui.painter().galley(pill.center() - ng.size() / 2.0, ng, count_color);
+        if cut { r.on_hover_text(label) } else { r }
     }
 
     fn show_toolbar(&mut self, ctx: &egui::Context) {
         let running = self.running();
         let fill = self.card();
-        egui::TopBottomPanel::top("toolbar").frame(egui::Frame::none().fill(fill).inner_margin(egui::Margin::symmetric(10.0, 8.0))).show(ctx, |ui| {
+        let line = ctx.style().visuals.widgets.noninteractive.bg_stroke;
+        egui::TopBottomPanel::top("toolbar").frame(egui::Frame::none().fill(fill).stroke(line).inner_margin(egui::Margin::symmetric(14.0, 10.0))).show(ctx, |ui| {
             ui.horizontal(|ui| {
-                let logo = ui.add(egui::ImageButton::new(egui::Image::new((self.logo.id(), egui::vec2(32.0, 32.0)))).rounding(8.0))
+                let logo = ui.add(egui::ImageButton::new(egui::Image::new((self.logo.id(), egui::vec2(30.0, 30.0)))).rounding(8.0).frame(false))
                     .on_hover_text("About Tadpole Spider")
                     .on_hover_cursor(egui::CursorIcon::PointingHand);
                 if logo.clicked() { self.about = true; }
-                ui.label(RichText::new("Tadpole Spider").size(18.0).strong().color(GREEN));
-                ui.add_space(10.0);
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 0.0;
+                    ui.label(RichText::new("Tadpole Spider").size(15.0).strong());
+                    ui.label(RichText::new("SEO crawler").size(11.0).weak());
+                });
+                ui.add_space(12.0);
+                ui.add_enabled_ui(!running, |ui| Self::segmented(ui, &mut self.mode, &[(Mode::Spider, "Spider"), (Mode::List, "List"), (Mode::Serp, "SERP")]))
+                    .response.on_hover_text("Spider: crawl a whole site\nList: check only the URLs you paste or upload\nSERP: preview titles and descriptions from a CSV");
+                ui.add_space(6.0);
                 let hint = match self.mode {
-                    Mode::Spider => "Enter URL to spider",
+                    Mode::Spider => "🔗  https://example.com",
                     Mode::List => "Paste URLs to check, or press Upload",
-                    Mode::Serp => "SERP mode: press Upload to choose a CSV of url,title,description",
+                    Mode::Serp => "Press Upload to choose a CSV of url,title,description",
                 };
-                ui.add_enabled(!running && self.mode != Mode::Serp, egui::TextEdit::singleline(&mut self.url).hint_text(hint).desired_width(420.0).margin(egui::vec2(8.0, 6.0)));
-                let enter = ui.input(|i| i.key_pressed(egui::Key::Enter)) && !running && self.mode == Mode::Spider && !self.url.is_empty();
+                // leave room for buttons + search on the right; the URL box takes the rest
+                let url_w = (ui.available_width() - 560.0).clamp(220.0, 640.0);
+                let ur = ui.add_enabled(!running && self.mode != Mode::Serp, egui::TextEdit::singleline(&mut self.url).hint_text(hint).desired_width(url_w).margin(egui::vec2(10.0, 7.0)));
+                let enter = ur.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && !running && self.mode == Mode::Spider && !self.url.is_empty();
                 if !running {
-                    let label = if self.mode == Mode::Spider { "Start" } else if self.url.trim().is_empty() || self.mode == Mode::Serp { "Upload" } else { "Start" };
-                    if ui.add(egui::Button::new(RichText::new(label).color(Color32::WHITE).strong()).fill(GREEN)).clicked() || enter { self.start(); }
+                    let label = if self.mode == Mode::Spider { "▶  Start" } else if self.url.trim().is_empty() || self.mode == Mode::Serp { "⬆  Upload" } else { "▶  Start" };
+                    if Self::primary(ui, label).on_hover_text("Start crawl (Enter)").clicked() || enter { self.start(); }
                 } else {
                     let paused = self.handle.as_ref().map(|h| h.lock().unwrap().paused).unwrap_or(false);
-                    if ui.button(if paused { "Resume" } else { "Pause" }).clicked() {
+                    if ui.add(egui::Button::new(if paused { "▶  Resume" } else { "⏸  Pause" }).min_size(egui::vec2(0.0, 30.0))).clicked() {
                         if let Some(h) = &self.handle { let mut s = h.lock().unwrap(); s.paused = !s.paused; }
                     }
-                    if ui.button("Stop").clicked() {
+                    if ui.add(egui::Button::new(RichText::new("⏹  Stop").color(RED)).min_size(egui::vec2(0.0, 30.0))).clicked() {
                         if let Some(h) = &self.handle { h.lock().unwrap().stop = true; }
                     }
                 }
-                if ui.button("Clear").clicked() { self.reset(); }
-                ui.separator();
-                egui::ComboBox::from_id_salt("modebox").selected_text(match self.mode { Mode::Spider => "Spider", Mode::List => "List", Mode::Serp => "SERP" }).width(80.0).show_ui(ui, |ui| {
-                    ui.selectable_value(&mut self.mode, Mode::Spider, "Spider");
-                    ui.selectable_value(&mut self.mode, Mode::List, "List");
-                    ui.selectable_value(&mut self.mode, Mode::Serp, "SERP");
-                });
-                if ui.button("Settings").clicked() { self.settings_open = true; }
+                if ui.add_enabled(!self.pages.is_empty() || running, egui::Button::new("Clear").min_size(egui::vec2(0.0, 30.0))).on_hover_text("Clear results and start over").clicked() { self.reset(); }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let r = ui.add(egui::TextEdit::singleline(&mut self.search).hint_text("Search URLs (Cmd/Ctrl+F)").desired_width(220.0));
+                    if ui.add(egui::Button::new(if self.dark { "☀" } else { "🌙" }).min_size(egui::vec2(30.0, 30.0))).on_hover_text("Toggle light / dark theme").clicked() {
+                        self.dark = !self.dark;
+                        self.apply_theme(ctx);
+                    }
+                    if ui.add(egui::Button::new("⚙").min_size(egui::vec2(30.0, 30.0))).on_hover_text("Crawl settings (Cmd/Ctrl+,)").clicked() { self.settings_open = true; }
+                    ui.add(egui::SelectableLabel::new(self.show_detail, "Details")).on_hover_text("Show / hide the URL details panel").clicked().then(|| self.show_detail = !self.show_detail);
+                    ui.add(egui::SelectableLabel::new(self.show_right, "Insights")).on_hover_text("Show / hide the overview & issues panel").clicked().then(|| self.show_right = !self.show_right);
+                    ui.add_space(4.0);
+                    let r = ui.add(egui::TextEdit::singleline(&mut self.search).hint_text("🔍  Search URLs  ⌘F").desired_width(200.0).margin(egui::vec2(10.0, 7.0)));
                     if self.focus_search { r.request_focus(); self.focus_search = false; }
+                    if r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)) { self.search.clear(); r.surrender_focus(); }
                 });
             });
         });
     }
 
     fn show_tabs(&mut self, ctx: &egui::Context) {
-        let fill = if self.dark { Color32::from_rgb(38, 44, 38) } else { Color32::from_rgb(236, 242, 234) };
-        egui::TopBottomPanel::top("tabs").frame(egui::Frame::none().fill(fill).inner_margin(egui::Margin::symmetric(10.0, 7.0))).show(ctx, |ui| {
+        let fill = self.canvas();
+        egui::TopBottomPanel::top("tabs").show_separator_line(false).frame(egui::Frame::none().fill(fill).inner_margin(egui::Margin::symmetric(10.0, 6.0))).show(ctx, |ui| {
+            // solid bar sits below the tabs instead of floating over them
+            ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
             egui::ScrollArea::horizontal().id_salt("tabscroll").show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 18.0;
+                    ui.spacing_mut().item_spacing.x = 2.0;
                     for (i, t) in TABS.iter().enumerate() {
-                        if Self::tab_btn(ui, RichText::new(t.name).size(14.0), self.tab == i) { self.goto(i, 0); }
+                        if Self::tab_btn(ui, RichText::new(t.name).size(13.0), self.tab == i) { self.goto(i, 0); }
                     }
                 });
             });
@@ -402,32 +520,52 @@ impl App {
         let queued = self.handle.as_ref().map(|h| h.lock().unwrap().queue.len()).unwrap_or(0);
         let frac = if total > 0 && !running { 1.0 } else if total + queued > 0 { total as f32 / (total + queued) as f32 } else { 0.0 };
         let avg = if total > 0 { self.pages.iter().map(|p| p.response_ms).sum::<u128>() as f64 / total as f64 / 1000.0 } else { 0.0 };
-        egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
+        let fill = self.canvas();
+        egui::TopBottomPanel::bottom("status").frame(egui::Frame::none().fill(fill).inner_margin(egui::Margin::symmetric(14.0, 6.0))).show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.label(&self.msg);
+                // live dot: pulses while crawling
+                let (r, _) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), Sense::hover());
+                let t = ui.input(|i| i.time) as f32;
+                let dot = if running { soft(GREEN, (150.0 + 105.0 * (t * 4.0).sin()) as u8) } else if total > 0 { GREEN } else { GREY };
+                ui.painter().circle_filled(r.center(), 4.0, dot);
+                if running { ui.ctx().request_repaint_after(Duration::from_millis(60)); }
+                ui.label(RichText::new(&self.msg).size(12.5));
                 if let Some(p) = self.msg_path.clone() {
                     if ui.link("Show in folder").clicked() { if let Some(d) = p.parent() { Self::open_url(&d.to_string_lossy()); } }
                 }
-                ui.separator();
-                ui.label(format!("Spider Mode: {} | Avg response {:.2}s | {} of {} URLs", if running { "Crawling" } else { "Idle" }, avg, total, total + queued));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.add(egui::ProgressBar::new(frac).desired_width(180.0).fill(GREEN).text(format!("{:.0}%", frac * 100.0)));
+                    ui.add(egui::ProgressBar::new(frac).desired_width(160.0).desired_height(6.0).fill(GREEN).rounding(3.0));
+                    ui.label(RichText::new(format!("{:.0}%", frac * 100.0)).size(12.0).strong());
+                    ui.add_space(8.0);
+                    let txt = format!("{}  ·  avg {avg:.2}s  ·  {total} / {} URLs", if running { "Crawling" } else { "Idle" }, total + queued);
+                    ui.label(RichText::new(txt).size(12.0).weak());
                 });
             });
         });
     }
 
     fn show_detail(&mut self, ctx: &egui::Context) {
-        egui::TopBottomPanel::bottom("detail").resizable(true).min_height(170.0).default_height(210.0).show(ctx, |ui| {
+        let fill = self.card();
+        egui::TopBottomPanel::bottom("detail").resizable(true).min_height(170.0).default_height(230.0).frame(egui::Frame::none().fill(fill).inner_margin(egui::Margin::symmetric(14.0, 10.0))).show(ctx, |ui| {
+            let sel = self.selected.and_then(|i| self.pages.get(i)).cloned();
             ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 18.0;
+                ui.spacing_mut().item_spacing.x = 2.0;
                 for (i, d) in DETAIL_TABS.iter().enumerate() {
-                    if Self::tab_btn(ui, RichText::new(*d), self.detail_tab == i) { self.detail_tab = i; }
+                    if Self::tab_btn(ui, RichText::new(*d).size(12.5), self.detail_tab == i) { self.detail_tab = i; }
+                }
+                if let Some(p) = &sel {
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.small_button("↗ Open").on_hover_text("Open in your browser").clicked() { Self::open_url(&p.url); }
+                        if ui.small_button("⎘ Copy URL").clicked() { ui.ctx().copy_text(p.url.clone()); self.msg = "URL copied to clipboard".into(); }
+                        if let Some(c) = status_color(p.status_code) { pill(ui, p.status_code.to_string(), c); }
+                        ui.add(egui::Label::new(RichText::new(&p.url).monospace().weak()).truncate());
+                    });
                 }
             });
-            ui.separator();
-            let Some(p) = self.selected.and_then(|i| self.pages.get(i)).cloned() else {
-                ui.weak("Select a URL in the table to see its details");
+            ui.add_space(4.0);
+            let Some(p) = sel else {
+                ui.add_space(24.0);
+                ui.vertical_centered(|ui| ui.weak("Select a URL in the table to see its details  ·  arrow keys move between rows"));
                 return;
             };
             egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| match self.detail_tab {
@@ -493,58 +631,73 @@ impl App {
     }
 
     fn show_right(&mut self, ctx: &egui::Context) {
-        egui::SidePanel::right("overview").default_width(340.0).min_width(280.0).show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 18.0;
-                let issues = if self.issue_rows.is_empty() { "Issues".to_string() } else { format!("Issues ({})", self.issue_rows.len()) };
-                for (i, n) in ["Overview".to_string(), issues, "Site Structure".to_string()].iter().enumerate() {
-                    if Self::tab_btn(ui, RichText::new(n.as_str()).size(14.0), self.right_tab == i) { self.right_tab = i; }
-                }
-            });
-            ui.separator();
+        let fill = self.card();
+        egui::SidePanel::right("overview").default_width(370.0).min_width(300.0).frame(egui::Frame::none().fill(fill).inner_margin(egui::Margin::same(14.0))).show(ctx, |ui| {
+            let issues = if self.issue_rows.is_empty() { "Issues".to_string() } else { format!("Issues · {}", self.issue_rows.len()) };
+            let labels = ["Overview".to_string(), issues, "Structure".to_string()];
+            Self::segmented(ui, &mut self.right_tab, &[(0, labels[0].as_str()), (1, labels[1].as_str()), (2, labels[2].as_str())]);
+            ui.add_space(8.0);
             let (a, ex) = (self.pages.iter().filter(|p| p.internal).count(), self.pages.iter().filter(|p| !p.internal).count());
             if self.right_tab == 1 {
                 self.issues_panel(ui);
             } else if self.right_tab == 0 {
-                ui.label(format!("Internal URLs: {a}     External URLs: {ex}"));
-                ui.label(RichText::new(format!("SEO health {:.0}/100 ({})   Crawl efficiency {:.0}%", self.health, grade(self.health), self.efficiency)).color(GREEN).strong());
-                ui.separator();
+                let col = health_color(self.health);
+                ui.columns(3, |c| {
+                    Self::kpi(&mut c[0], "Health", &format!("{:.0}", self.health), &format!("grade {}", grade(self.health)), col);
+                    Self::kpi(&mut c[1], "Internal", &a.to_string(), &format!("{:.0}% indexable", self.efficiency), GREEN);
+                    Self::kpi(&mut c[2], "External", &ex.to_string(), "URLs", BLUE);
+                });
+                ui.add_space(8.0);
                 let mut go = None;
-                egui::ScrollArea::vertical().show(ui, |ui| {
+                egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                     for (ti, t) in TABS.iter().enumerate() {
-                        egui::CollapsingHeader::new(t.name).id_salt(("ov", ti)).default_open(ti == 0).show(ui, |ui| {
+                        egui::CollapsingHeader::new(RichText::new(t.name).strong()).id_salt(("ov", ti)).default_open(ti == 0).show(ui, |ui| {
                             for (fi, f) in t.filters.iter().enumerate() {
                                 let n = self.counts.get(&(ti, fi)).copied().unwrap_or(0);
-                                if ui.selectable_label(self.tab == ti && self.filter == fi, format!("{f}   {n}")).clicked() { go = Some((ti, fi)); }
+                                if Self::list_row(ui, self.tab == ti && self.filter == fi, None, f, Some(n), GREY).clicked() { go = Some((ti, fi)); }
                             }
                         });
                     }
                 });
                 if let Some((t, f)) = go { self.goto(t, f); }
             } else {
-                ui.label(RichText::new("URLs by crawl depth").strong());
-                let mut depth: HashMap<u32, usize> = HashMap::new();
-                for p in self.pages.iter().filter(|p| p.internal && p.kind == "HTML") { *depth.entry(p.depth).or_insert(0) += 1; }
-                let max = depth.values().copied().max().unwrap_or(1) as f32;
-                let mut ks: Vec<_> = depth.keys().copied().collect();
-                ks.sort();
-                for k in ks {
-                    ui.horizontal(|ui| {
-                        ui.label(format!("{k:>2}"));
-                        ui.add(egui::ProgressBar::new(depth[&k] as f32 / max).desired_width(170.0).fill(GREEN).text(depth[&k].to_string()));
-                    });
-                }
-                ui.add_space(10.0);
-                ui.label(RichText::new("Response codes").strong());
-                for (name, f) in [("2xx", 2u16), ("3xx", 3), ("4xx", 4), ("5xx", 5)] {
-                    ui.label(format!("{name}: {}", self.pages.iter().filter(|p| p.status_code / 100 == f).count()));
-                }
-                ui.add_space(10.0);
-                ui.label(RichText::new("Content types").strong());
-                for k in ["HTML", "JavaScript", "CSS", "Images", "PDF", "Other"] {
-                    ui.label(format!("{k}: {}", self.pages.iter().filter(|p| p.kind == k).count()));
-                }
+                egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                    let bars = |ui: &mut egui::Ui, title: &str, rows: Vec<(String, usize, Color32)>| {
+                        Self::card_frame(ui).show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            ui.label(RichText::new(title).strong());
+                            ui.add_space(4.0);
+                            let max = rows.iter().map(|r| r.1).max().unwrap_or(1).max(1) as f32;
+                            egui::Grid::new(title).num_columns(3).spacing([10.0, 6.0]).show(ui, |ui| {
+                                for (k, n, c) in rows {
+                                    ui.label(RichText::new(k).weak());
+                                    ui.add(egui::ProgressBar::new(n as f32 / max).desired_width(170.0).desired_height(8.0).fill(c).rounding(4.0));
+                                    ui.label(RichText::new(n.to_string()).strong());
+                                    ui.end_row();
+                                }
+                            });
+                        });
+                        ui.add_space(8.0);
+                    };
+                    let mut depth: HashMap<u32, usize> = HashMap::new();
+                    for p in self.pages.iter().filter(|p| p.internal && p.kind == "HTML") { *depth.entry(p.depth).or_insert(0) += 1; }
+                    let mut ks: Vec<_> = depth.keys().copied().collect();
+                    ks.sort();
+                    bars(ui, "URLs by crawl depth", ks.into_iter().map(|k| (format!("Depth {k}"), depth[&k], GREEN)).collect());
+                    bars(ui, "Response codes", [("2xx", 2u16, GREEN), ("3xx", 3, ORANGE), ("4xx", 4, RED), ("5xx", 5, RED)].into_iter().map(|(n, f, c)| (n.to_string(), self.pages.iter().filter(|p| p.status_code / 100 == f).count(), c)).collect());
+                    bars(ui, "Content types", ["HTML", "JavaScript", "CSS", "Images", "PDF", "Other"].into_iter().map(|k| (k.to_string(), self.pages.iter().filter(|p| p.kind == k).count(), BLUE)).collect());
+                });
             }
+        });
+    }
+
+    fn kpi(ui: &mut egui::Ui, label: &str, value: &str, sub: &str, color: Color32) {
+        Self::card_frame(ui).inner_margin(egui::Margin::symmetric(10.0, 8.0)).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.spacing_mut().item_spacing.y = 1.0;
+            ui.label(RichText::new(label.to_uppercase()).size(10.5).weak());
+            ui.label(RichText::new(value).size(24.0).strong().color(color));
+            ui.label(RichText::new(sub).size(11.0).weak());
         });
     }
 
@@ -556,66 +709,76 @@ impl App {
         let total = self.pages.len().max(1);
         let sums: Vec<usize> = (0..3).map(|k| self.issue_rows.iter().filter(|(i, _)| ISSUES[*i].kind as usize == k).count()).collect();
         // health card
-        let col = if self.health >= 80.0 { GREEN } else if self.health >= 50.0 { ORANGE } else { RED };
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(format!("{:.0}", self.health)).size(34.0).strong().color(col));
-            ui.vertical(|ui| {
-                ui.label(RichText::new(format!("SEO health: grade {}", grade(self.health))).strong());
-                ui.label(RichText::new(format!("Crawl efficiency {:.0}% of fetched URLs are indexable pages", self.efficiency)).small().color(GREY));
+        let col = health_color(self.health);
+        Self::card_frame(ui).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(format!("{:.0}", self.health)).size(36.0).strong().color(col));
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    ui.horizontal(|ui| { ui.label(RichText::new("SEO health").strong()); pill(ui, format!("Grade {}", grade(self.health)), col); });
+                    ui.label(RichText::new(format!("{:.0}% of fetched URLs are indexable pages", self.efficiency)).size(11.5).weak());
+                });
             });
+            ui.add(egui::ProgressBar::new(self.health / 100.0).fill(col).desired_height(6.0).rounding(3.0));
         });
-        ui.add(egui::ProgressBar::new(self.health / 100.0).fill(col).desired_height(8.0));
+        ui.add_space(6.0);
+        // clickable type chips double as the type filter
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(format!("Issues {}", sums[0])).color(RED).strong());
-            ui.label(RichText::new(format!("Warnings {}", sums[1])).color(ORANGE).strong());
-            ui.label(RichText::new(format!("Opportunities {}", sums[2])).color(BLUE).strong());
+            ui.spacing_mut().item_spacing.x = 4.0;
+            for (k, (name, c)) in [("Issues", RED), ("Warnings", ORANGE), ("Opportunities", BLUE)].into_iter().enumerate() {
+                let on = self.issue_kind == k + 1;
+                let b = egui::Button::new(RichText::new(format!("{name}  {}", sums[k])).size(12.5).strong().color(c))
+                    .fill(if on { soft(c, 46) } else { soft(c, 18) }).stroke(if on { Stroke::new(1.0_f32, c) } else { Stroke::NONE }).rounding(14.0);
+                if ui.add(b).on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text("Click to show only this type").clicked() { self.issue_kind = if on { 0 } else { k + 1 }; }
+            }
         });
         ui.horizontal(|ui| {
-            egui::ComboBox::from_id_salt("kind").width(110.0).selected_text(if self.issue_kind == 0 { "All types" } else { KINDS[self.issue_kind - 1] }).show_ui(ui, |ui| {
-                ui.selectable_value(&mut self.issue_kind, 0, "All types");
-                for (i, k) in KINDS.iter().enumerate() { ui.selectable_value(&mut self.issue_kind, i + 1, *k); }
-            });
-            egui::ComboBox::from_id_salt("prio").width(110.0).selected_text(if self.issue_prio == 0 { "All priorities" } else { PRIOS[self.issue_prio - 1] }).show_ui(ui, |ui| {
-                ui.selectable_value(&mut self.issue_prio, 0, "All priorities");
-                for (i, k) in PRIOS.iter().enumerate() { ui.selectable_value(&mut self.issue_prio, i + 1, *k); }
-            });
+            let names = ["Any", PRIOS[0], PRIOS[1], PRIOS[2]];
+            ui.label(RichText::new("Priority").size(12.0).weak());
+            Self::segmented(ui, &mut self.issue_prio, &[(0, names[0]), (1, names[1]), (2, names[2]), (3, names[3])]);
         });
         ui.horizontal(|ui| {
-            if ui.button("Export CSV").clicked() { self.export_issues(); }
-            if ui.button("Action plan").on_hover_text("Save a prioritised Markdown checklist of what to fix first").clicked() { self.export_action_plan(); }
+            if ui.small_button("⬇ Export CSV").clicked() { self.export_issues(); }
+            if ui.small_button("✔ Action plan").on_hover_text("Save a prioritised Markdown checklist of what to fix first").clicked() { self.export_action_plan(); }
         });
-        ui.separator();
+        ui.add_space(4.0);
         let mut rows: Vec<(usize, usize)> = self.issue_rows.iter().copied().filter(|(i, _)| (self.issue_kind == 0 || ISSUES[*i].kind as usize == self.issue_kind - 1) && (self.issue_prio == 0 || ISSUES[*i].prio as usize == self.issue_prio - 1)).collect();
         rows.sort_by(|a, b| impact(b.0, b.1, total).partial_cmp(&impact(a.0, a.1, total)).unwrap_or(std::cmp::Ordering::Equal));
         let mut open = None;
-        let list_h = (ui.available_height() - 125.0).max(120.0);
-        egui::ScrollArea::vertical().id_salt("issuelist").max_height(list_h).show(ui, |ui| {
+        let list_h = (ui.available_height() - if self.sel_issue.is_some() { 190.0 } else { 60.0 }).max(140.0);
+        egui::ScrollArea::vertical().id_salt("issuelist").max_height(list_h).auto_shrink([false, true]).show(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 1.0;
             for (i, n) in &rows {
                 let s = &ISSUES[*i];
                 let color = [RED, ORANGE, BLUE][s.kind as usize];
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new("o").color(color).strong());
-                    let r = ui.selectable_label(self.sel_issue == Some(*i), format!("{}: {}", s.tab, s.filter));
-                    if r.clicked() { self.sel_issue = Some(*i); }
-                    if r.double_clicked() { open = Some(*i); }
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { ui.label(RichText::new(n.to_string()).strong()); });
-                });
+                let r = Self::list_row(ui, self.sel_issue == Some(*i), Some(color), &format!("{}: {}", s.tab, s.filter), Some(*n), color);
+                if r.clicked() { self.sel_issue = if self.sel_issue == Some(*i) { None } else { Some(*i) }; }
+                if r.double_clicked() { open = Some(*i); }
             }
-            if rows.is_empty() { ui.weak("Nothing found for this filter."); }
+            if rows.is_empty() { ui.add_space(12.0); ui.vertical_centered(|ui| ui.weak("✔  Nothing found for this filter")); }
         });
-        ui.separator();
+        ui.add_space(6.0);
         match self.sel_issue {
-            None => { ui.weak("Click an issue to see what it means and how to fix it. Double-click to list its URLs."); }
+            None => { ui.label(RichText::new("Click an issue to see how to fix it · double-click to list its URLs").size(11.5).weak()); }
             Some(i) => {
                 let s = &ISSUES[i];
                 let n = self.issue_rows.iter().find(|r| r.0 == i).map(|r| r.1).unwrap_or(0);
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(format!("{} - {}", KINDS[s.kind as usize], PRIOS[s.prio as usize])).color([RED, ORANGE, BLUE][s.kind as usize]).strong());
-                    ui.label(RichText::new(format!("{n} URLs ({:.1}%)", n as f64 * 100.0 / total as f64)).color(GREY));
+                let c = [RED, ORANGE, BLUE][s.kind as usize];
+                Self::card_frame(ui).stroke(Stroke::new(1.0_f32, soft(c, 120))).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.horizontal(|ui| {
+                        pill(ui, KINDS[s.kind as usize], c);
+                        pill(ui, format!("{} priority", PRIOS[s.prio as usize]), GREY);
+                        ui.label(RichText::new(format!("{n} URLs · {:.1}%", n as f64 * 100.0 / total as f64)).size(12.0).weak());
+                    });
+                    ui.label(RichText::new(format!("{}: {}", s.tab, s.filter)).strong());
+                    egui::ScrollArea::vertical().id_salt("issuedesc").max_height(90.0).show(ui, |ui| {
+                        ui.label(RichText::new(s.desc).size(12.5));
+                        ui.label(RichText::new(format!("How to fix: {}", s.fix)).size(12.5).strong());
+                    });
+                    if Self::primary(ui, "View affected URLs").clicked() { open = Some(i); }
                 });
-                ui.label(RichText::new(s.desc).small());
-                ui.label(RichText::new(format!("Fix: {}", s.fix)).small().strong());
-                if ui.add(egui::Button::new(RichText::new("View URLs").color(Color32::WHITE)).fill(GREEN)).clicked() { open = Some(i); }
             }
         }
         if let Some(i) = open {
@@ -625,35 +788,76 @@ impl App {
     }
 
     fn welcome(&mut self, ui: &mut egui::Ui) {
-        ui.add_space(ui.available_height() * 0.18);
+        let w = 560.0_f32.min(ui.available_width() - 40.0);
+        ui.add_space((ui.available_height() * 0.06).max(16.0));
         ui.vertical_centered(|ui| {
-            ui.label(RichText::new("Tadpole Spider").size(34.0).strong().color(GREEN));
-            ui.label(RichText::new("Crawl a website and find its SEO problems").size(16.0).color(GREY));
-            ui.add_space(18.0);
-            let hint = match self.mode {
-                Mode::Spider => "https://example.com",
-                Mode::List => "Paste URLs separated by spaces",
-                Mode::Serp => "(SERP mode uses an uploaded CSV)",
-            };
-            ui.add_enabled(self.mode != Mode::Serp, egui::TextEdit::singleline(&mut self.url).hint_text(hint).desired_width(460.0).margin(egui::vec2(10.0, 9.0)).font(egui::TextStyle::Heading));
+            ui.add(egui::Image::new((self.logo.id(), egui::vec2(64.0, 64.0))).rounding(16.0));
             ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                ui.add_space((ui.available_width() - 300.0).max(0.0) / 2.0);
-                let label = if self.mode == Mode::Spider { "Start crawling" } else if self.url.trim().is_empty() || self.mode == Mode::Serp { "Upload file..." } else { "Start" };
-                if ui.add_sized([150.0, 34.0], egui::Button::new(RichText::new(label).color(Color32::WHITE).strong().size(15.0)).fill(GREEN)).clicked() { self.start(); }
-                if ui.add_sized([130.0, 34.0], egui::Button::new("Open saved crawl")).clicked() { self.open_crawl(); }
+            ui.label(RichText::new("Audit any website in minutes").size(28.0).strong());
+            ui.label(RichText::new("Crawl a site, surface its SEO problems, and get a prioritised plan to fix them.").size(14.5).weak());
+            ui.add_space(18.0);
+            let mut go = false;
+            egui::Frame::none().fill(ui.visuals().extreme_bg_color).stroke(Stroke::new(1.0_f32, soft(GREEN, 140))).rounding(12.0).inner_margin(egui::Margin::same(6.0)).show(ui, |ui| {
+                ui.set_width(w);
+                ui.horizontal(|ui| {
+                    let hint = match self.mode {
+                        Mode::Spider => "https://example.com",
+                        Mode::List => "Paste URLs separated by spaces",
+                        Mode::Serp => "SERP mode uses an uploaded CSV of url,title,description",
+                    };
+                    let label = if self.mode == Mode::Spider { "Start crawl" } else if self.url.trim().is_empty() || self.mode == Mode::Serp { "Upload file…" } else { "Start" };
+                    let bw = 130.0;
+                    let r = ui.add_enabled(self.mode != Mode::Serp, egui::TextEdit::singleline(&mut self.url).hint_text(hint).frame(false).desired_width(ui.available_width() - bw - 10.0).margin(egui::vec2(8.0, 8.0)).font(egui::FontId::proportional(16.0)));
+                    if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && !self.url.trim().is_empty() { go = true; }
+                    if ui.add_sized([bw, 38.0], egui::Button::new(RichText::new(label).color(Color32::WHITE).strong().size(14.0)).fill(GREEN).stroke(Stroke::NONE).rounding(9.0)).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() { go = true; }
+                });
             });
-            ui.add_space(22.0);
-            ui.weak("1  Enter your site's address     2  Press Start     3  Open the Issues tab to see what to fix");
-            ui.weak("Mode (Spider / List / SERP) and every crawl setting are in the toolbar and Configuration menu.");
+            if go { self.start(); }
+            ui.add_space(10.0);
+            ui.horizontal(|ui| {
+                ui.add_space((ui.available_width() - 330.0).max(0.0) / 2.0);
+                if ui.button("📂  Open saved crawl").clicked() { self.open_crawl(); }
+                if ui.button("⚙  Crawl settings").clicked() { self.settings_open = true; }
+                if ui.button("🎓  Tips").clicked() { self.tips = true; }
+            });
+            if !self.recent.is_empty() {
+                ui.add_space(22.0);
+                ui.allocate_ui(egui::vec2(w, 0.0), |ui| {
+                    ui.label(RichText::new("RECENT CRAWLS").size(10.5).weak());
+                    let mut pick = None;
+                    for r in self.recent.iter().take(5) {
+                        let name = std::path::Path::new(r).file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_else(|| r.clone());
+                        if Self::list_row(ui, false, Some(GREEN), &name, None, GREY).on_hover_text(r).clicked() { pick = Some(r.clone()); }
+                    }
+                    if let Some(r) = pick { self.open_path(&r); }
+                });
+            }
+            ui.add_space(26.0);
+            ui.allocate_ui(egui::vec2(w + 40.0, 0.0), |ui| {
+                ui.columns(3, |c| {
+                    for (i, (t, d)) in [("Enter a site", "Type a URL, or switch to List to check specific pages."), ("Crawl", "Watch pages stream into the table as they are fetched."), ("Fix", "Open Insights, then Issues, for a ranked to-do list.")].iter().enumerate() {
+                        Self::card_frame(&c[i]).show(&mut c[i], |ui| {
+                            ui.set_width(ui.available_width());
+                            ui.set_min_height(92.0);
+                            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                            ui.label(RichText::new(format!("{}", i + 1)).size(18.0).strong().color(GREEN));
+                            ui.label(RichText::new(*t).strong());
+                            ui.label(RichText::new(*d).size(12.0).weak());
+                            });
+                        });
+                    }
+                });
+            });
+            ui.add_space(14.0);
+            ui.label(RichText::new("⌘F search  ·  arrow keys move rows  ·  ⌘, settings  ·  Esc clear search").size(11.5).weak());
         });
     }
 
     fn show_central(&mut self, ctx: &egui::Context) {
         let fill = self.card();
-        egui::CentralPanel::default().frame(egui::Frame::none().fill(fill).inner_margin(egui::Margin::same(10.0))).show(ctx, |ui| {
+        egui::CentralPanel::default().frame(egui::Frame::none().fill(fill).inner_margin(egui::Margin::symmetric(14.0, 10.0))).show(ctx, |ui| {
             if self.pages.is_empty() && !self.running() {
-                self.welcome(ui);
+                egui::ScrollArea::vertical().show(ui, |ui| self.welcome(ui));
                 return;
             }
             let rows = self.visible();
@@ -661,73 +865,109 @@ impl App {
             let cols = self.cols_for(tab);
             let tname = TABS[tab].name;
             ui.horizontal(|ui| {
-                ui.label(RichText::new(tname).size(16.0).strong().color(GREEN));
-                egui::ComboBox::from_id_salt("filter").selected_text(TABS[tab].filters[self.filter]).show_ui(ui, |ui| {
-                    for (i, f) in TABS[tab].filters.iter().enumerate() {
-                        let n = self.counts.get(&(tab, i)).copied().unwrap_or(0);
-                        if ui.selectable_value(&mut self.filter, i, format!("{f} ({n})")).clicked() { self.selected = None; }
-                    }
-                });
-                if ui.button("Export").clicked() { self.export_view(); }
-                ui.menu_button("Columns", |ui| {
-                    for c in self.base_cols(tab) {
-                        let key = (tname.to_string(), c.clone());
-                        let mut on = !self.hidden_cols.contains(&key);
-                        if c != "Address" && ui.checkbox(&mut on, &c).changed() {
-                            if on { self.hidden_cols.remove(&key); } else { self.hidden_cols.insert(key); }
+                ui.label(RichText::new(tname).size(18.0).strong());
+                pill(ui, format!("{} URLs", rows.len()), GREY);
+                if !self.search.is_empty() {
+                    if ui.small_button(format!("✖ search: {}", self.search)).on_hover_text("Clear search").clicked() { self.search.clear(); }
+                }
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button("⬇ Export").on_hover_text("Export this view as CSV").clicked() { self.export_view(); }
+                    ui.menu_button("☰ Columns", |ui| {
+                        for c in self.base_cols(tab) {
+                            let key = (tname.to_string(), c.clone());
+                            let mut on = !self.hidden_cols.contains(&key);
+                            if c != "Address" && ui.checkbox(&mut on, &c).changed() {
+                                if on { self.hidden_cols.remove(&key); } else { self.hidden_cols.insert(key); }
+                            }
                         }
-                    }
+                    });
                 });
-                ui.label(RichText::new(format!("{} URLs", rows.len())).color(GREY));
-                if tname == "Sitemaps" && !self.ctx.has_sitemap { ui.colored_label(ORANGE, "Enable Configuration > Spider > Crawl > Crawl Linked XML Sitemaps and re-crawl"); }
             });
-            ui.add_space(4.0);
-            let mut tb = TableBuilder::new(ui).striped(true).resizable(true).sense(Sense::click());
-            for (i, _) in cols.iter().enumerate() { tb = tb.column(if i == 0 { Column::initial(330.0).clip(true) } else { Column::initial(130.0).clip(true) }); }
+            // filter chips: every filter of this tab is one click away, with its count
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = egui::vec2(4.0, 4.0);
+                for (i, f) in TABS[tab].filters.iter().enumerate() {
+                    let n = self.counts.get(&(tab, i)).copied().unwrap_or(0);
+                    let on = self.filter == i;
+                    let txt = RichText::new(format!("{f}  {n}")).size(12.0);
+                    let b = egui::Button::new(if on { txt.strong().color(ui.visuals().selection.stroke.color) } else if n == 0 { txt.weak() } else { txt })
+                        .fill(if on { ui.visuals().selection.bg_fill } else { ui.visuals().faint_bg_color })
+                        .stroke(if on { Stroke::new(1.0_f32, soft(GREEN, 150)) } else { ui.visuals().widgets.noninteractive.bg_stroke })
+                        .rounding(14.0);
+                    if ui.add(b).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() { self.filter = i; self.selected = None; }
+                }
+            });
+            if tname == "Sitemaps" && !self.ctx.has_sitemap { ui.colored_label(ORANGE, "Enable Configuration > Spider > Crawl > Crawl Linked XML Sitemaps and re-crawl"); }
+            ui.add_space(6.0);
+            // keyboard: arrow keys move the selection when no text box has focus
+            let mut scroll_to = None;
+            if ui.memory(|m| m.focused().is_none()) && !rows.is_empty() {
+                let (up, down) = ui.input(|i| (i.key_pressed(egui::Key::ArrowUp), i.key_pressed(egui::Key::ArrowDown)));
+                if up || down {
+                    let cur = self.selected.and_then(|s| rows.iter().position(|&r| r == s));
+                    let next = match (cur, down) { (None, _) => 0, (Some(c), true) => (c + 1).min(rows.len() - 1), (Some(c), false) => c.saturating_sub(1) };
+                    self.select(rows[next]);
+                    scroll_to = Some(next);
+                }
+            }
             let mut clicked = None;
             let mut ctx_action: Option<(usize, u8)> = None;
             let mut new_sort = None;
-            tb.header(24.0, |mut h| {
+            // solid (non-overlay) bars so the scrollbars never cover table content
+            ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
+            // wide tables: the table sits in a horizontal scroll area (shift+wheel or trackpad swipe)
+            egui::ScrollArea::horizontal().id_salt("tablehscroll").auto_shrink([false, false]).show(ui, |ui| {
+            let mut tb = TableBuilder::new(ui).striped(true).resizable(true).sense(Sense::click()).auto_shrink([false, false]);
+            if let Some(r) = scroll_to { tb = tb.scroll_to_row(r, None); }
+            for (i, _) in cols.iter().enumerate() { tb = tb.column(if i == 0 { Column::initial(340.0).clip(true) } else { Column::initial(130.0).clip(true) }); }
+            tb.header(30.0, |mut h| {
                 for c in &cols {
                     h.col(|ui| {
-                        let arrow = match &self.sort { Some((s, a)) if s == c => if *a { " ^" } else { " v" }, _ => "" };
-                        if ui.add(egui::Label::new(RichText::new(format!("{c}{arrow}")).strong().color(GREEN)).sense(Sense::click())).clicked() {
+                        let (arrow, on) = match &self.sort { Some((s, a)) if s == c => (if *a { "  ⏶" } else { "  ⏷" }, true), _ => ("", false) };
+                        let t = RichText::new(format!("{}{arrow}", c.to_uppercase())).size(11.0).strong();
+                        let r = ui.add(egui::Label::new(if on { t.color(GREEN) } else { t.weak() }).sense(Sense::click()).truncate()).on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text("Click to sort");
+                        if r.clicked() {
                             new_sort = Some(match &self.sort { Some((s, a)) if s == c => (c.clone(), !*a), _ => (c.clone(), true) });
                         }
                     });
                 }
             })
             .body(|body| {
-                body.rows(22.0, rows.len(), |mut row| {
+                body.rows(28.0, rows.len(), |mut row| {
                     let i = rows[row.index()];
                     row.set_selected(self.selected == Some(i));
                     let p = &self.pages[i];
-                    for c in &cols {
+                    for (ci, c) in cols.iter().enumerate() {
                         row.col(|ui| {
                             let s = cell(c, p, &self.ctx);
-                            let color = if c == "Status Code" || c == "Status" {
-                                match p.status_code { 200..=299 => Some(GREEN), 300..=399 => Some(ORANGE), 400.. => Some(RED), _ => None }
-                            } else { None };
-                            ui.label(match color { Some(c) => RichText::new(s).color(c), None => RichText::new(s) });
+                            match status_color(p.status_code) {
+                                Some(col) if c == "Status Code" => { pill(ui, s, col); }
+                                Some(col) if c == "Status" => { ui.label(RichText::new(s).color(col)); }
+                                _ if c == "Indexability" => { ui.label(RichText::new(s.clone()).color(if s == "Indexable" { GREEN } else { ORANGE })); }
+                                _ if ci == 0 => { ui.add(egui::Label::new(RichText::new(s).size(13.0)).truncate()); }
+                                _ => { ui.add(egui::Label::new(s).truncate()); }
+                            }
                         });
                     }
                     let r = row.response();
                     if r.clicked() { clicked = Some(i); }
+                    if r.double_clicked() { ctx_action = Some((i, 1)); }
                     r.context_menu(|ui| {
-                        if ui.button("Copy URL").clicked() { ctx_action = Some((i, 0)); ui.close_menu(); }
-                        if ui.button("Open in Browser").clicked() { ctx_action = Some((i, 1)); ui.close_menu(); }
-                        if ui.button("Show Inlinks").clicked() { ctx_action = Some((i, 2)); ui.close_menu(); }
-                        if ui.button("Show Outlinks").clicked() { ctx_action = Some((i, 3)); ui.close_menu(); }
+                        if ui.button("⎘  Copy URL").clicked() { ctx_action = Some((i, 0)); ui.close_menu(); }
+                        if ui.button("↗  Open in Browser").clicked() { ctx_action = Some((i, 1)); ui.close_menu(); }
+                        if ui.button("⬅  Show Inlinks").clicked() { ctx_action = Some((i, 2)); ui.close_menu(); }
+                        if ui.button("➡  Show Outlinks").clicked() { ctx_action = Some((i, 3)); ui.close_menu(); }
                     });
                 });
             });
-            if rows.is_empty() { ui.add_space(20.0); ui.vertical_centered(|ui| ui.weak("No URLs match this filter")); }
+            });
+            if rows.is_empty() { ui.add_space(20.0); ui.vertical_centered(|ui| ui.weak(if self.running() { "Waiting for URLs that match this filter…" } else { "No URLs match this filter" })); }
             if let Some(s) = new_sort { self.sort = Some(s); }
             if let Some(i) = clicked { self.select(i); }
             if let Some((i, a)) = ctx_action {
                 self.select(i);
                 match a {
-                    0 => ui.ctx().copy_text(self.pages[i].url.clone()),
+                    0 => { ui.ctx().copy_text(self.pages[i].url.clone()); self.msg = "URL copied to clipboard".into(); }
                     1 => Self::open_url(&self.pages[i].url),
                     2 => self.detail_tab = 1,
                     _ => self.detail_tab = 2,
@@ -765,6 +1005,7 @@ impl eframe::App for App {
             ctx.request_repaint_after(Duration::from_millis(300));
         }
         if ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::F)) { self.focus_search = true; }
+        if ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::Comma)) { self.settings_open = true; }
         self.sync();
         if self.selftest && self.handle.is_some() && !self.running() && !self.dirty && !self.pages.is_empty() { self.run_selftest(); }
         self.show_menu(ctx);
@@ -776,4 +1017,22 @@ impl eframe::App for App {
         self.show_central(ctx);
         self.show_windows(ctx);
     }
+}
+
+pub fn soft(c: Color32, a: u8) -> Color32 {
+    Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), a)
+}
+
+/// Small tinted badge, e.g. for status codes and counts.
+pub fn pill(ui: &mut egui::Ui, text: impl Into<String>, color: Color32) -> egui::Response {
+    egui::Frame::none().fill(soft(color, 34)).rounding(10.0).inner_margin(egui::Margin::symmetric(8.0, 1.0))
+        .show(ui, |ui| ui.label(RichText::new(text.into()).size(11.5).strong().color(color))).response
+}
+
+fn health_color(h: f32) -> Color32 {
+    if h >= 80.0 { GREEN } else if h >= 50.0 { ORANGE } else { RED }
+}
+
+fn status_color(code: u16) -> Option<Color32> {
+    match code { 200..=299 => Some(GREEN), 300..=399 => Some(ORANGE), 400.. => Some(RED), _ => None }
 }
